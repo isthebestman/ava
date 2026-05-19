@@ -3,6 +3,8 @@ import anyTest from '../../entrypoints/main.js';
 
 anyTest.skipIf(true).beforeEach(() => {});
 anyTest.runIf(false).afterEach(() => {});
+anyTest.skipIf(true).cleanup(() => {});
+anyTest.runIf(false).cleanupEach(() => {});
 anyTest.skipIf(true).serial.before(() => {});
 anyTest.serial.runIf(true).after(() => {});
 

@@ -117,6 +117,60 @@ test('after.always run even if before failed', t => {
 	});
 });
 
+test('cleanup runs before tests and always after tests', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.cleanup(() => {
+			array.push('cleanup');
+		});
+
+		runner.chain('test', a => {
+			a.pass();
+			array.push('test');
+		});
+	}).then(() => {
+		t.strictSame(array, ['cleanup', 'test', 'cleanup']);
+	});
+});
+
+test('cleanup always runs after failed tests', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.cleanup(() => {
+			array.push('cleanup');
+		});
+
+		runner.chain('test', () => {
+			array.push('test');
+			throw new Error('something went wrong');
+		});
+	}).then(() => {
+		t.strictSame(array, ['cleanup', 'test', 'cleanup']);
+	});
+});
+
+test('cleanup.skip does not run generated hooks', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.cleanup.skip(() => {
+			array.push('cleanup');
+		});
+
+		runner.chain('test', a => {
+			a.pass();
+			array.push('test');
+		});
+	}).then(() => {
+		t.strictSame(array, ['test']);
+	});
+});
+
 test('stop if before hooks failed', t => {
 	t.plan(1);
 
@@ -366,6 +420,50 @@ test('afterEach.always run even if beforeEach failed', t => {
 		});
 	}).then(() => {
 		t.strictSame(array, ['b']);
+	});
+});
+
+test('cleanupEach runs before each test and always after each test', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.cleanupEach(() => {
+			array.push('cleanupEach');
+		});
+
+		runner.chain.serial('a', a => {
+			a.pass();
+			array.push('a');
+		});
+
+		runner.chain.serial('b', a => {
+			a.pass();
+			array.push('b');
+		});
+	}).then(() => {
+		t.strictSame(array, [
+			['cleanupEach', 'a', 'cleanupEach'],
+			['cleanupEach', 'b', 'cleanupEach'],
+		].flat());
+	});
+});
+
+test('cleanupEach always runs after failed tests', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.cleanupEach(() => {
+			array.push('cleanupEach');
+		});
+
+		runner.chain('test', () => {
+			array.push('test');
+			throw new Error('something went wrong');
+		});
+	}).then(() => {
+		t.strictSame(array, ['cleanupEach', 'test', 'cleanupEach']);
 	});
 });
 
